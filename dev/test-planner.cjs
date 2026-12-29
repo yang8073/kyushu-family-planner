@@ -73,6 +73,7 @@ function page({db=null,backend='firebase',hostname='127.0.0.1',storage=new Map()
 const waitFor=async(predicate)=>{for(let i=0;i<100;i++){if(await predicate())return;await sleep(10);}throw Error('timed out');};
 const initial=async p=>{await waitFor(()=>p.run('sync.ready'));await p.run('flushPending()');};
 (async()=>{
+ await require('./test-quick-edits.cjs')({page,initial,JsonfileDatabase,Database});
  const p=page({nick:''});await initial(p);assert(p.els.nickModal.classes.has('on'));assert.equal(p.run('ME.id.length'),12);assert.equal(p.els.notes.open,false);assert.equal(p.els.notesSummary.textContent,`⚠️ 注意事項（${(html.match(/<div class="notes-body">([\s\S]*?)<\/div><\/details>/)[1].match(/•/g)||[]).length} 項）`);assert.match(p.els.notesSummary.textContent,/19 項/);assert.equal(p.run('S.days.length'),6);assert.match(p.els.syncStatus.textContent,/本機模式/);
  p.run('renameMe("媽媽<小明>");toggleWish("canal","want")');await p.run('flushPending()');assert.equal(p.run('sync.rev'),1);assert.match(p.run('sync.current.summary'),/許願：媽媽<小明> 好想去/);assert.match(p.els.cards.innerHTML,/媽媽&lt;小明&gt;/);assert(!p.els.cards.innerHTML.includes('媽媽<小明>'));
  p.run('toggleWish("canal","maybe");toggleWish("canal","meh")');await p.run('flushPending()');assert.equal(p.run('sync.rev'),2);const version1=p.run('JSON.stringify(stored(HISTORYKEY,[])[0])');assert.equal(p.run('stored(HISTORYKEY,[])[0].wishes.canal[ME.id].pool'),'want');
